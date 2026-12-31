@@ -1,13 +1,6 @@
 name: STEAPA Market Radar
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '2-57/5 * * * *'
-  push:
-    paths:
-      - 'radar.py'
-      - 'test_radar.py'
-      - '.github/workflows/radar.yml'
 permissions:
   contents: read
 concurrency:
