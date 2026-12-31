@@ -1,0 +1,37 @@
+name: STEAPA Market Radar
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '2-57/5 * * * *'
+  push:
+    paths:
+      - 'radar.py'
+      - 'test_radar.py'
+      - '.github/workflows/radar.yml'
+permissions:
+  contents: read
+concurrency:
+  group: steapa-radar
+  cancel-in-progress: false
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test filters
+        run: python3 -m unittest -v
+      - name: Scan confirmed candles (no trades)
+        run: python3 -u radar.py --lookback 10
+      - name: Summarize observations
+        if: success()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          x=json.load(open('radar-result.json'))
+          print('# STEAPA Market Radar')
+          print(f"Closed: {x['closed_through_utc']} | {x['scanned']}/{x['eligible']} symbols | {len(x['alerts'])} observations")
+          for a in x['alerts']:
+              print(f"- {a['symbol']} {a['direction']} {a['kind']}: 3m {a['futures_3m_pct']}%, futures volume {a['futures_volume_multiple']}x at {a['closed_at_utc']}")
+          print("Observation only, not a trade recommendation.")
+          PY
